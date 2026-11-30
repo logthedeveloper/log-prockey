@@ -118,7 +118,7 @@
     <script src="/scramjet/scramjet.js"></script>
     <script src="/controller/controller.api.js"></script>
     <!-- Epoxy is the network transport. Drop in a local copy if you don't want the CDN. -->
-    <script src="https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@3.0.1/dist/index.js"></script>
+    <script src="https://unpkg.com/@mercuryworkshop/epoxy-transport@3/dist/index.js"></script>
 
     <script>
         // STEP 2: Pull the classes off the globals the scripts above set up.
@@ -157,7 +157,7 @@
                 // Use your own wisp server in production. Public ones get
                 // rate-limited and can go offline.
                 const transport = new EpoxyTransport({
-                    wisp: "wss://wisp.mercurywork.shop/"
+                    wisp: "wss://boxcasa.net/wi/"
                 });
 
                 await transport.init();
