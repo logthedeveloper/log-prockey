@@ -92,7 +92,7 @@
 
 <body>
     <div class="container">
-        <div class="toolbar">
+        <div class="toolbar" id="toolbar">
             <div class="nav-buttons">
                 <button id="backBtn" title="Back">←</button>
                 <button id="forwardBtn" title="Forward">→</button>
@@ -104,24 +104,12 @@
         </div>
         <iframe id="browserFrame" title="Scramjet Browser"></iframe>
     </div>
-    <!--
-        STEP 1: Load the libraries. Keep these as plain <script> tags. Do not turn
-        them into type="module" / imports. They put their API on the global object
-        (window.$scramjet, window.$scramjetController, window.EpoxyTransport), and
-        that only happens in a classic script.
 
-        scramjet/ and controller/ need to live at your site root. The service worker
-        loads scramjet.js and scramjet.wasm from /scramjet/ and the inject script
-        from /controller/, so keep those paths unless you also change the controller
-        config.
-    -->
     <script src="/scramjet/scramjet.js"></script>
     <script src="/controller/controller.api.js"></script>
-    <!-- Epoxy is the network transport. Drop in a local copy if you don't want the CDN. -->
     <script src="https://unpkg.com/@mercuryworkshop/epoxy-transport@3.0.2/dist/index.js"></script>
 
     <script>
-        // STEP 2: Pull the classes off the globals the scripts above set up.
         const { Controller } = $scramjetController;
         const { defaultConfig } = $scramjet;
         const EpoxyTransport = self.EpoxyTransport.default;
@@ -129,6 +117,7 @@
         const iframe = document.getElementById("browserFrame");
         const urlInput = document.getElementById("urlInput");
         const statusEl = document.getElementById("status");
+        const toolbar = document.getElementById("toolbar");
 
         let scramjet = null;
         let frame = null;
@@ -142,28 +131,33 @@
             return u.startsWith("http") ? u : "https://" + u;
         }
 
+        // Check for ?embed= in the URL
+        const params = new URLSearchParams(window.location.search);
+        const embedUrl = params.get("embed");
+
+        // Determine starting URL and hide toolbar if embed mode is active
+        const startUrl = embedUrl ? norm(embedUrl) : "https://example.com";
+        if (embedUrl) {
+            toolbar.style.display = "none";
+        }
+        urlInput.value = startUrl;
+
         async function init() {
             try {
                 setStatus("Initializing...");
 
-                // Wait for the service worker (registered at the bottom) to be active.
                 await navigator.serviceWorker.ready;
 
                 const serviceworker =
                     navigator.serviceWorker.controller ??
                     (await navigator.serviceWorker.ready).active;
 
-                // STEP 3: Connect a transport to a wisp server.
-                // Use your own wisp server in production. Public ones get
-                // rate-limited and can go offline.
                 const transport = new EpoxyTransport({
                     wisp: "wss://bananadogstore.com/socket/"
                 });
 
                 await transport.init();
 
-                // STEP 4: Create the controller. defaultConfig is fine to start with;
-                // change it if you need custom rewriting behaviour.
                 scramjet = new Controller({
                     serviceworker,
                     transport,
@@ -172,9 +166,8 @@
 
                 await scramjet.wait();
 
-                // STEP 5: Bind a frame to the <iframe> and navigate it.
                 frame = scramjet.createFrame(iframe);
-                frame.go("https://example.com");
+                frame.go(startUrl); // Loads either the embed URL or example.com
 
                 setStatus("Ready");
             } catch (e) {
@@ -183,7 +176,6 @@
             }
         }
 
-        // Navigate the iframe to whatever is typed in the URL bar.
         function go() {
             const url = norm(urlInput.value);
             urlInput.value = url;
@@ -196,8 +188,6 @@
             if (e.key === "Enter") go();
         });
 
-        // STEP 6: Register the service worker, then boot once it's ready.
-        // Service workers only run in a secure context: https:// or http://localhost.
         if ("serviceWorker" in navigator) {
             navigator.serviceWorker.register("/sw.js").then(init);
         } else {
