@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Simple Scramjet Browser</title>
     <style>
+        
         * {
             margin: 0;
             padding: 0;
@@ -87,6 +88,48 @@
             flex-direction: column;
             height: 100vh;
         }
+        .loader {
+    position: fixed;
+    inset: 0;
+    background: #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    z-index: 100;
+    transition: opacity 0.4s;
+}
+
+.loader.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loader h1 {
+    font-size: 96px;
+    font-weight: 800;
+    color: #00ff66;
+    letter-spacing: 2px;
+}
+
+.spinner {
+    width: 48px;
+    height: 48px;
+    border: 5px solid rgba(0, 255, 102, 0.2);
+    border-top-color: #00ff66;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+.loader p {
+    color: #ff6b6b;
+    font-size: 14px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
     </style>
 </head>
 
@@ -103,6 +146,11 @@
             <div class="status" id="status">Ready</div>
         </div>
         <iframe id="browserFrame" title="Scramjet Browser"></iframe>
+    </div>
+    <div class="loader" id="loader">
+        <h1>log</h1>
+        <div class="spinner" id="spinner"></div>
+        <p id="loaderMsg"></p>
     </div>
 
     <script src="/scramjet/scramjet.js"></script>
@@ -141,6 +189,22 @@
             toolbar.style.display = "none";
         }
         urlInput.value = startUrl;
+        const loader = document.getElementById("loader");
+        const loaderMsg = document.getElementById("loaderMsg");
+        let navStarted = false;
+        
+        function hideLoader() {
+            loader.classList.add("hide");
+            setTimeout(() => (loader.style.display = "none"), 400);
+        }
+        
+        // Only hide once the real page has started loading (ignores the blank iframe's first load event)
+        iframe.addEventListener("load", () => {
+            if (navStarted) hideLoader();
+        });
+        
+        // Safety net so it never gets stuck forever
+        setTimeout(hideLoader, 20000);
 
         async function init() {
             try {
@@ -167,12 +231,15 @@
                 await scramjet.wait();
 
                 frame = scramjet.createFrame(iframe);
+                navStarted = true;  
                 frame.go(startUrl); // Loads either the embed URL or example.com
 
                 setStatus("Ready");
             } catch (e) {
                 console.error(e);
                 setStatus(e.message, true);
+                document.getElementById("spinner").style.display = "none"; 
+                loaderMsg.textContent = e.message;                   
             }
         }
 
