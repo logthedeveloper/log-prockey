@@ -274,6 +274,23 @@
             setStatus("No service worker support", true);
         }
     </script>
+    <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-analytics.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDc0Xxaip_EKAWPhymuIS99KsMID8kSxLg",
+    authDomain: "logtransportv5.firebaseapp.com",
+    projectId: "logtransportv5",
+    storageBucket: "logtransportv5.firebasestorage.app",
+    messagingSenderId: "944955995381",
+    appId: "1:944955995381:web:d79f965b989f0b4d6cc1bc",
+    measurementId: "G-XWBBS22BVD"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
 </body>
 
 </html>
